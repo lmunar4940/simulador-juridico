@@ -1,0 +1,1813 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Juicio Civil — Aula Jurídica</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #E8D5A0;
+    --gold-dark: #8B6914;
+    --ink: #1A1611;
+    --ink-mid: #3D3526;
+    --ink-light: #6B5F45;
+    --parchment: #F5F0E8;
+    --parchment-dark: #EDE5D0;
+    --parchment-mid: #F0E8D5;
+    --red-law: #8B1A1A;
+    --red-light: #C5464640;
+    --green-law: #1A4A2E;
+    --blue-law: #1A2E4A;
+    --border: #C9A84C55;
+    --shadow: rgba(26,22,17,0.15);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Source Serif 4', Georgia, serif;
+    background: var(--ink);
+    color: var(--ink);
+    min-height: 100vh;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, #C9A84C18 39px, #C9A84C18 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, #C9A84C10 39px, #C9A84C10 40px);
+    background-color: #1A1611;
+  }
+
+  /* ─── PANTALLAS ─── */
+  .screen { display:none; min-height:100vh; }
+  .screen.active { display:flex; flex-direction:column; }
+
+  /* ─── LOGIN ─── */
+  #screen-login {
+    align-items:center; justify-content:center;
+    padding: 2rem;
+  }
+
+  .login-card {
+    background: var(--parchment);
+    border: 2px solid var(--gold);
+    border-radius: 4px;
+    padding: 3rem 2.5rem;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 0 60px rgba(201,168,76,0.2), inset 0 0 30px rgba(201,168,76,0.05);
+    position: relative;
+  }
+
+  .login-card::before {
+    content: '';
+    position: absolute;
+    top: 8px; left: 8px; right: 8px; bottom: 8px;
+    border: 1px solid var(--gold-light);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+
+  .escudo {
+    text-align: center;
+    font-size: 3rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .login-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--ink);
+    text-align: center;
+    margin-bottom: 0.25rem;
+  }
+
+  .login-sub {
+    font-size: 0.85rem;
+    color: var(--ink-light);
+    text-align: center;
+    margin-bottom: 2rem;
+    font-style: italic;
+  }
+
+  .divider-gold {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 1rem 0 1.5rem;
+  }
+
+  .form-group { margin-bottom: 1.2rem; }
+
+  .form-group label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    margin-bottom: 0.4rem;
+  }
+
+  .form-group input, .form-group select {
+    width: 100%;
+    padding: 0.65rem 0.9rem;
+    background: white;
+    border: 1.5px solid var(--gold-light);
+    border-radius: 2px;
+    font-family: 'Source Serif 4', serif;
+    font-size: 0.95rem;
+    color: var(--ink);
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  .form-group input:focus, .form-group select:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(201,168,76,0.15);
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 0.8rem;
+    background: var(--ink);
+    color: var(--gold);
+    border: 1.5px solid var(--gold);
+    border-radius: 2px;
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 0.5rem;
+  }
+
+  .btn-primary:hover {
+    background: var(--gold);
+    color: var(--ink);
+  }
+
+  .btn-secondary {
+    width: 100%;
+    padding: 0.65rem;
+    background: transparent;
+    color: var(--ink-light);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    font-family: 'Source Serif 4', serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+    margin-top: 0.5rem;
+    transition: all 0.2s;
+  }
+
+  .btn-secondary:hover { background: var(--parchment-dark); }
+
+  .error-msg {
+    color: var(--red-law);
+    font-size: 0.8rem;
+    text-align: center;
+    margin-top: 0.75rem;
+    display: none;
+  }
+
+  /* ─── SELECCIÓN DE CASO ─── */
+  #screen-casos {
+    background: var(--parchment);
+    padding: 2rem;
+  }
+
+  .top-bar {
+    background: var(--ink);
+    color: var(--gold);
+    padding: 0.9rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid var(--gold);
+    flex-shrink: 0;
+  }
+
+  .top-bar-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .top-bar-user {
+    font-size: 0.8rem;
+    color: var(--gold-light);
+    font-style: italic;
+  }
+
+  .btn-logout {
+    background: transparent;
+    border: 1px solid var(--gold-dark);
+    color: var(--gold-light);
+    padding: 0.3rem 0.8rem;
+    border-radius: 2px;
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-family: 'Source Serif 4', serif;
+    transition: all 0.2s;
+  }
+  .btn-logout:hover { border-color: var(--gold); color: var(--gold); }
+
+  .casos-header {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 2rem 0 0.5rem;
+    text-align: center;
+  }
+
+  .casos-sub {
+    text-align: center;
+    color: var(--ink-light);
+    font-style: italic;
+    margin-bottom: 2rem;
+    font-size: 0.9rem;
+  }
+
+  .casos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .caso-card {
+    background: white;
+    border: 1.5px solid var(--gold-light);
+    border-radius: 4px;
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .caso-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--gold);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.25s;
+  }
+
+  .caso-card:hover {
+    border-color: var(--gold);
+    box-shadow: 0 4px 20px var(--shadow);
+    transform: translateY(-2px);
+  }
+
+  .caso-card:hover::after { transform: scaleX(1); }
+
+  .caso-badge {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.6rem;
+    border-radius: 2px;
+    margin-bottom: 0.8rem;
+  }
+
+  .badge-facil { background: #E8F5E9; color: var(--green-law); }
+  .badge-medio { background: #FFF8E1; color: #7A5A00; }
+  .badge-dificil { background: #FFEBEE; color: var(--red-law); }
+
+  .caso-numero {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.75rem;
+    color: var(--gold-dark);
+    margin-bottom: 0.4rem;
+    letter-spacing: 0.05em;
+  }
+
+  .caso-titulo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 0.6rem;
+    line-height: 1.3;
+  }
+
+  .caso-desc {
+    font-size: 0.83rem;
+    color: var(--ink-light);
+    line-height: 1.6;
+    margin-bottom: 1rem;
+  }
+
+  .caso-meta {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.75rem;
+    color: var(--ink-light);
+    border-top: 1px solid var(--border);
+    padding-top: 0.8rem;
+  }
+
+  .caso-meta span { display: flex; align-items: center; gap: 0.3rem; }
+
+  /* ─── JUICIO ─── */
+  #screen-juicio {
+    background: var(--parchment);
+    flex-direction: column;
+  }
+
+  .juicio-layout {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    grid-template-rows: 1fr;
+    flex: 1;
+    min-height: 0;
+    max-height: calc(100vh - 56px);
+  }
+
+  .expediente-panel {
+    background: var(--parchment-mid);
+    border-right: 1.5px solid var(--border);
+    overflow-y: auto;
+    padding: 1.5rem 1.2rem;
+  }
+
+  .exp-section {
+    margin-bottom: 1.5rem;
+  }
+
+  .exp-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold-dark);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.4rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .exp-body {
+    font-size: 0.8rem;
+    line-height: 1.7;
+    color: var(--ink-mid);
+  }
+
+  .exp-body strong { color: var(--ink); font-weight: 600; }
+
+  .prueba-item {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 0.5rem 0.7rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--ink-mid);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .prueba-item:hover { background: var(--parchment); }
+  .prueba-item .prueba-label { font-weight: 600; color: var(--ink); }
+
+  .jurisprudencia-item {
+    background: white;
+    border-left: 3px solid var(--blue-law);
+    padding: 0.5rem 0.7rem;
+    margin-bottom: 0.6rem;
+    font-size: 0.77rem;
+    line-height: 1.5;
+    color: var(--ink-mid);
+  }
+
+  .jurisprudencia-item .juris-ref {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    color: var(--blue-law);
+    font-size: 0.75rem;
+  }
+
+  /* ─── CHAT JUICIO ─── */
+  .juicio-main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .fase-bar {
+    background: white;
+    border-bottom: 1.5px solid var(--border);
+    padding: 0.6rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  .fase-step {
+    font-size: 0.72rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    color: var(--ink-light);
+    background: white;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  .fase-step.active {
+    background: var(--ink);
+    color: var(--gold);
+    border-color: var(--ink);
+  }
+
+  .fase-step.done {
+    background: var(--parchment-dark);
+    color: var(--ink-mid);
+  }
+
+  .score-display {
+    margin-left: auto;
+    font-family: 'Playfair Display', serif;
+    font-size: 0.85rem;
+    color: var(--gold-dark);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .msg {
+    max-width: 88%;
+    padding: 0.9rem 1.2rem;
+    border-radius: 4px;
+    font-size: 0.87rem;
+    line-height: 1.7;
+  }
+
+  .msg-juez {
+    background: var(--ink);
+    color: var(--gold-light);
+    border-left: 3px solid var(--gold);
+    align-self: flex-start;
+  }
+
+  .msg-juez .msg-role {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.4rem;
+  }
+
+  .msg-contraria {
+    background: #3D2626;
+    color: #F5D5D5;
+    border-left: 3px solid var(--red-law);
+    align-self: flex-start;
+  }
+
+  .msg-contraria .msg-role {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #FF9999;
+    margin-bottom: 0.4rem;
+  }
+
+  .msg-alumno {
+    background: white;
+    border: 1.5px solid var(--gold-light);
+    border-right: 3px solid var(--gold);
+    align-self: flex-end;
+    color: var(--ink);
+  }
+
+  .msg-alumno .msg-role {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold-dark);
+    margin-bottom: 0.4rem;
+  }
+
+  .msg-sistema {
+    background: #EAF3EA;
+    border: 1px solid #B8D4B8;
+    color: var(--green-law);
+    align-self: center;
+    text-align: center;
+    font-size: 0.8rem;
+    font-style: italic;
+    border-radius: 20px;
+    padding: 0.4rem 1.2rem;
+    max-width: 70%;
+  }
+
+  .msg-evaluacion {
+    background: #FFF8E1;
+    border: 1.5px solid #C9A84C;
+    color: var(--ink);
+    align-self: flex-start;
+    max-width: 90%;
+  }
+
+  .msg-evaluacion .msg-role {
+    color: var(--gold-dark);
+    font-family: 'Playfair Display', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+
+  .puntuacion-inline {
+    display: inline-block;
+    background: var(--gold);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 0.8rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 3px;
+    margin-left: 0.5rem;
+  }
+
+  .input-area {
+    background: white;
+    border-top: 1.5px solid var(--border);
+    padding: 1rem 1.5rem;
+    display: flex;
+    gap: 0.7rem;
+    align-items: flex-end;
+    flex-shrink: 0;
+  }
+
+  .input-area textarea {
+    flex: 1;
+    padding: 0.7rem 1rem;
+    border: 1.5px solid var(--gold-light);
+    border-radius: 3px;
+    font-family: 'Source Serif 4', serif;
+    font-size: 0.87rem;
+    color: var(--ink);
+    resize: none;
+    outline: none;
+    min-height: 70px;
+    max-height: 150px;
+    transition: border-color 0.2s;
+    background: var(--parchment);
+  }
+
+  .input-area textarea:focus { border-color: var(--gold); }
+
+  .btn-enviar {
+    padding: 0.7rem 1.4rem;
+    background: var(--ink);
+    color: var(--gold);
+    border: 1.5px solid var(--gold);
+    border-radius: 3px;
+    font-family: 'Playfair Display', serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    align-self: flex-end;
+    height: 70px;
+  }
+
+  .btn-enviar:hover { background: var(--gold); color: var(--ink); }
+  .btn-enviar:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-fase {
+    padding: 0.5rem 1rem;
+    background: transparent;
+    color: var(--green-law);
+    border: 1px solid var(--green-law);
+    border-radius: 2px;
+    font-family: 'Source Serif 4', serif;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    align-self: flex-end;
+  }
+
+  .btn-fase:hover { background: var(--green-law); color: white; }
+
+  /* ─── INFORME PROFESOR ─── */
+  #screen-informe {
+    background: var(--parchment);
+    flex-direction: column;
+  }
+
+  .informe-content {
+    max-width: 800px;
+    margin: 2rem auto;
+    padding: 2rem;
+    background: white;
+    border: 1.5px solid var(--gold-light);
+    border-radius: 4px;
+  }
+
+  .informe-header {
+    text-align: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 2px solid var(--gold);
+  }
+
+  .informe-titulo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 0.5rem;
+  }
+
+  .informe-meta {
+    font-size: 0.85rem;
+    color: var(--ink-light);
+    font-style: italic;
+  }
+
+  .informe-section {
+    margin-bottom: 1.8rem;
+  }
+
+  .informe-section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--gold-dark);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.4rem;
+    margin-bottom: 1rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+  }
+
+  .score-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .score-card {
+    background: var(--parchment);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 0.8rem;
+    text-align: center;
+  }
+
+  .score-card .label {
+    font-size: 0.72rem;
+    color: var(--ink-light);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+  }
+
+  .score-card .value {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .score-card .max {
+    font-size: 0.8rem;
+    color: var(--ink-light);
+  }
+
+  .transcript-item {
+    border-left: 3px solid var(--border);
+    padding: 0.5rem 0.8rem;
+    margin-bottom: 0.6rem;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: var(--ink-mid);
+  }
+
+  .transcript-item .role-tag {
+    font-weight: 700;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-right: 0.5rem;
+  }
+
+  .tag-juez { color: var(--ink); }
+  .tag-alumno { color: var(--gold-dark); }
+  .tag-contraria { color: var(--red-law); }
+  .tag-eval { color: var(--green-law); }
+
+  .btn-print {
+    background: var(--ink);
+    color: var(--gold);
+    border: 1.5px solid var(--gold);
+    padding: 0.8rem 2rem;
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: block;
+    margin: 0 auto 1rem;
+  }
+
+  .btn-print:hover { background: var(--gold); color: var(--ink); }
+
+  /* ─── LOADING ─── */
+  .typing-indicator {
+    display: flex;
+    gap: 4px;
+    padding: 0.7rem 1rem;
+    background: var(--ink);
+    border-radius: 4px;
+    align-self: flex-start;
+    border-left: 3px solid var(--gold);
+    width: fit-content;
+  }
+
+  .typing-indicator span {
+    width: 6px; height: 6px;
+    background: var(--gold);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+
+  .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 80%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-6px); }
+  }
+
+  /* ─── MODAL ROL ─── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(26,22,17,0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 2rem;
+  }
+
+  .modal-card {
+    background: var(--parchment);
+    border: 2px solid var(--gold);
+    border-radius: 4px;
+    padding: 2.5rem;
+    max-width: 560px;
+    width: 100%;
+    position: relative;
+  }
+
+  .modal-card::before {
+    content: '';
+    position: absolute;
+    top: 6px; left: 6px; right: 6px; bottom: 6px;
+    border: 1px solid var(--gold-light);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+
+  .modal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 0.5rem;
+  }
+
+  .modal-sub {
+    text-align: center;
+    color: var(--ink-light);
+    font-style: italic;
+    font-size: 0.85rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .rol-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .rol-btn {
+    padding: 1.2rem;
+    border: 2px solid var(--border);
+    border-radius: 3px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+    font-family: 'Source Serif 4', serif;
+  }
+
+  .rol-btn:hover { border-color: var(--gold); background: var(--parchment); }
+  .rol-btn.selected { border-color: var(--gold); background: var(--parchment-dark); }
+
+  .rol-btn .rol-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+  .rol-btn .rol-name { font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700; color: var(--ink); }
+  .rol-btn .rol-desc { font-size: 0.75rem; color: var(--ink-light); margin-top: 0.3rem; }
+
+  .caso-resumen {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.83rem;
+    line-height: 1.6;
+    color: var(--ink-mid);
+  }
+
+  .caso-resumen strong { color: var(--ink); }
+
+  @media print {
+    body { background: white; }
+    .top-bar, .btn-print { display: none; }
+    .informe-content { border: none; box-shadow: none; }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--parchment-mid); }
+  ::-webkit-scrollbar-thumb { background: var(--gold-light); border-radius: 3px; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ════ PANTALLA LOGIN ════ -->
+<div id="screen-login" class="screen active">
+  <div class="login-card">
+    <div class="escudo">⚖️</div>
+    <h1 class="login-title">Simulador de Juicio Civil</h1>
+    <p class="login-sub">Sistema de práctica jurídica asistida por Inteligencia Artificial</p>
+    <div class="divider-gold"></div>
+
+    <div id="login-alumno-form">
+      <div class="form-group">
+        <label>Nombre del alumno</label>
+        <input type="text" id="nombre-alumno" placeholder="Nombre y apellidos" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>Clave de acceso alumno</label>
+        <input type="password" id="clave-alumno" placeholder="Introduzca su clave">
+      </div>
+      <button class="btn-primary" onclick="loginAlumno()">Acceder al simulador →</button>
+      <button class="btn-secondary" onclick="mostrarLoginProfesor()">Acceso profesor / informe</button>
+      <p class="error-msg" id="error-alumno">Clave incorrecta. Inténtelo de nuevo.</p>
+    </div>
+
+    <div id="login-profesor-form" class="hidden">
+      <div class="form-group">
+        <label>Clave de acceso profesor</label>
+        <input type="password" id="clave-profesor" placeholder="Clave de profesor">
+      </div>
+      <button class="btn-primary" onclick="loginProfesor()">Ver informes →</button>
+      <button class="btn-secondary" onclick="mostrarLoginAlumno()">← Volver al acceso alumno</button>
+      <p class="error-msg" id="error-profesor">Clave incorrecta.</p>
+    </div>
+
+    <div class="divider-gold"></div>
+    <p style="font-size:0.72rem; color:var(--ink-light); text-align:center;">
+      Clave alumno: <strong>derecho2024</strong> · Clave profesor: <strong>prof2024</strong>
+    </p>
+  </div>
+</div>
+
+<!-- ════ PANTALLA SELECCIÓN DE CASO ════ -->
+<div id="screen-casos" class="screen">
+  <div class="top-bar">
+    <span class="top-bar-title">⚖️ Aula Jurídica — Simulador Civil</span>
+    <span class="top-bar-user" id="label-alumno-casos"></span>
+    <button class="btn-logout" onclick="logout()">Salir</button>
+  </div>
+
+  <div style="padding: 2rem;">
+    <h2 class="casos-header">Selecciona un caso</h2>
+    <p class="casos-sub">Elige el expediente que deseas defender o acusar. Cada caso incluye jurisprudencia real y doctrina aplicable.</p>
+
+    <div class="casos-grid" id="casos-grid"></div>
+  </div>
+</div>
+
+<!-- ════ PANTALLA JUICIO ════ -->
+<div id="screen-juicio" class="screen">
+  <div class="top-bar" style="position:relative; z-index:1;">
+    <span class="top-bar-title" id="juicio-titulo-bar">Juicio Civil</span>
+    <span class="top-bar-user" id="label-alumno-juicio"></span>
+    <button class="btn-logout" onclick="confirmarSalir()">← Volver</button>
+  </div>
+
+  <div class="juicio-layout">
+    <!-- Expediente lateral -->
+    <div class="expediente-panel" id="expediente-panel"></div>
+
+    <!-- Chat principal -->
+    <div class="juicio-main">
+      <div class="fase-bar" id="fase-bar">
+        <span class="fase-step active" data-fase="0">Apertura</span>
+        <span class="fase-step" data-fase="1">Pruebas</span>
+        <span class="fase-step" data-fase="2">Testigos</span>
+        <span class="fase-step" data-fase="3">Conclusiones</span>
+        <span class="fase-step" data-fase="4">Veredicto</span>
+        <span class="score-display" id="score-display">Puntuación: 0 / 40</span>
+      </div>
+
+      <div class="chat-area" id="chat-area"></div>
+
+      <div class="input-area" id="input-area">
+        <textarea id="input-txt" placeholder="Redacte su alegación..." onkeydown="teclaInput(event)"></textarea>
+        <button class="btn-fase" id="btn-siguiente-fase" onclick="siguienteFase()" style="display:none;">Pasar a siguiente fase →</button>
+        <button class="btn-enviar" id="btn-enviar" onclick="enviarMensaje()">Alegar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ PANTALLA INFORME ════ -->
+<div id="screen-informe" class="screen">
+  <div class="top-bar">
+    <span class="top-bar-title">⚖️ Informe de Sesión — Acceso Profesor</span>
+    <span></span>
+    <button class="btn-logout" onclick="logout()">Salir</button>
+  </div>
+
+  <div class="informe-content" id="informe-content">
+    <div class="informe-header">
+      <div style="font-size:2.5rem; margin-bottom:0.5rem;">⚖️</div>
+      <h1 class="informe-titulo">Informe de Evaluación Jurídica</h1>
+      <p class="informe-meta" id="informe-meta"></p>
+    </div>
+    <div id="informe-body"></div>
+    <button class="btn-print" onclick="window.print()">Imprimir / Guardar PDF</button>
+    <button class="btn-secondary" style="max-width:300px; margin: 0 auto; display:block;" onclick="logout()">Cerrar sesión</button>
+  </div>
+</div>
+
+<!-- ════ MODAL SELECCIÓN ROL ════ -->
+<div class="modal-overlay hidden" id="modal-rol">
+  <div class="modal-card">
+    <h2 class="modal-title" id="modal-caso-titulo">Caso Civil</h2>
+    <p class="modal-sub">Lea el resumen del expediente y elija su rol en el juicio</p>
+    <div class="caso-resumen" id="modal-caso-desc"></div>
+    <div class="divider-gold"></div>
+    <p style="font-size:0.8rem; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-light); margin-bottom:0.8rem; text-align:center;">Elija su rol</p>
+    <div class="rol-options">
+      <div class="rol-btn" onclick="seleccionarRol('defensa')" id="btn-rol-defensa">
+        <div class="rol-icon">🛡️</div>
+        <div class="rol-name">Defensa</div>
+        <div class="rol-desc" id="rol-desc-defensa">Representa al demandado</div>
+      </div>
+      <div class="rol-btn" onclick="seleccionarRol('acusacion')" id="btn-rol-acusacion">
+        <div class="rol-icon">⚔️</div>
+        <div class="rol-name">Acusación</div>
+        <div class="rol-desc" id="rol-desc-acusacion">Representa al demandante</div>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="iniciarJuicio()" id="btn-iniciar-juicio" disabled>Iniciar juicio →</button>
+    <button class="btn-secondary" style="margin-top:0.5rem;" onclick="cerrarModal()">Cancelar</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+// CONSTANTES
+// ════════════════════════════════════════════
+const CLAVE_ALUMNO = 'derecho2024';
+const CLAVE_PROFESOR = 'prof2024';
+const API_URL = 'https://api.anthropic.com/v1/messages';
+const MODEL = 'claude-sonnet-4-20250514';
+
+// ════════════════════════════════════════════
+// CASOS CIVILES
+// ════════════════════════════════════════════
+const CASOS = [
+  {
+    id: 'caso1',
+    numero: 'Expediente Civil 147/2023',
+    titulo: 'Despido nulo por embarazo y reclamación de indemnización',
+    dificultad: 'Fácil',
+    rama: 'Derecho Civil Laboral',
+    duracion: '~25 min',
+    desc: 'Una trabajadora con 4 años de antigüedad es despedida objetivamente 3 semanas después de comunicar su embarazo. La empresa alega causas económicas. La trabajadora reclama nulidad del despido, readmisión y daños morales.',
+    partes: {
+      demandante: 'Dña. Laura Vega Mora (trabajadora)',
+      demandado: 'Servicios Logísticos del Sur S.L.',
+    },
+    rolDefensa: 'Abogado/a de Servicios Logísticos del Sur S.L. (empresa demandada)',
+    rolAcusacion: 'Abogado/a de Dña. Laura Vega Mora (trabajadora demandante)',
+    hechos: `
+- Dña. Laura Vega lleva 4 años en la empresa como administrativa.
+- El 12 de enero de 2023 comunica por escrito su embarazo de 8 semanas.
+- El 3 de febrero de 2023 recibe carta de despido objetivo por causas económicas (art. 52.c ET).
+- La empresa alega pérdidas del 15% en el ejercicio 2022.
+- No se acreditan pérdidas reales en la documentación contable aportada.
+- Se contrató a otra empleada para el mismo puesto en marzo de 2023.`,
+    pruebas: [
+      { id:'P1', label:'Carta de comunicación de embarazo', desc:'Escrito de 12/01/2023 con acuse de recibo firmado por RRHH.' },
+      { id:'P2', label:'Carta de despido objetivo', desc:'De fecha 03/02/2023. Menciona art. 52.c ET y alega causas económicas.' },
+      { id:'P3', label:'Cuentas anuales 2022 y 2021', desc:'Muestra resultados contradictorios. Hay discrepancias con informe pericial.' },
+      { id:'P4', label:'Nuevo contrato de empleada', desc:'Contrato de Ana Torres para mismo puesto en marzo 2023.' },
+      { id:'P5', label:'Informe pericial contable', desc:'Perito afirma que las pérdidas alegadas no se sostienen en la contabilidad real.' },
+    ],
+    testigos: [
+      { nombre:'Dña. Carmen López', rol:'Jefa de RRHH de la empresa', info:'Puede contradecirse sobre el momento en que supo del embarazo.' },
+      { nombre:'D. Pedro Ruiz', rol:'Director financiero', info:'Firmó las cuentas anuales. Conoce la situación económica real.' },
+      { nombre:'Dña. Ana Torres', rol:'Nueva empleada contratada', info:'Ocupa el mismo puesto que Dña. Laura.' },
+    ],
+    jurisprudencia: [
+      { ref:'STC 92/2008, de 21 de julio', texto:'El despido de mujer embarazada sin justificación objetiva suficiente constituye discriminación directa por razón de sexo, nulo de pleno derecho.' },
+      { ref:'STS 21 marzo 2017', texto:'La coincidencia temporal entre el conocimiento del embarazo y el despido es indicio suficiente de discriminación que traslada la carga de la prueba al empleador.' },
+      { ref:'STJUE 11 octubre 2007 (Paquay)', texto:'La protección frente al despido por embarazo es absoluta durante el periodo de gestación, sin necesidad de comunicación formal previa.' },
+      { ref:'Art. 55.5 b) ET', texto:'Será nulo el despido de trabajadora embarazada cuando el empresario conociese el embarazo.' },
+    ],
+    doctrina: 'La doctrina mayoritaria (Montoya Melgar, Desdentado Bonete) exige para el despido objetivo tres requisitos: causa real, proporcionalidad y procedimiento. La inversión de la carga probatoria ante indicios discriminatorios es unánime en la jurisprudencia constitucional.',
+  },
+  {
+    id: 'caso2',
+    numero: 'Expediente Civil 312/2023',
+    titulo: 'Reclamación por vicios ocultos en compraventa de vivienda',
+    dificultad: 'Medio',
+    rama: 'Derecho Civil',
+    duracion: '~35 min',
+    desc: 'Los compradores de una vivienda de segunda mano descubren graves humedades estructurales 8 meses después de la firma del contrato. El vendedor niega conocer los vicios. Se reclama la resolución del contrato o reducción del precio.',
+    partes: {
+      demandante: 'D. Carlos y Dña. María Hernández (compradores)',
+      demandado: 'D. Rodrigo Esteve Llopis (vendedor)',
+    },
+    rolDefensa: 'Abogado/a de D. Rodrigo Esteve (vendedor demandado)',
+    rolAcusacion: 'Abogado/a de D. Carlos y Dña. María Hernández (compradores demandantes)',
+    hechos: `
+- En abril de 2022 se firma escritura pública de compraventa por 220.000 €.
+- El vendedor declara en escritura que la vivienda "se encuentra en perfecto estado de conservación".
+- En diciembre de 2022 aparecen manchas de humedad en paredes y techo de varias estancias.
+- Informe técnico acredita humedades de capilaridad antiguas de al menos 3-4 años.
+- El vendedor habitó la vivienda hasta el momento de la venta.
+- La inspección previa por los compradores fue superficial y sin técnico especialista.`,
+    pruebas: [
+      { id:'P1', label:'Escritura pública de compraventa', desc:'Contiene cláusula de buen estado. Firmada por ambas partes ante notario.' },
+      { id:'P2', label:'Informe técnico de humedades', desc:'Perito arquitecto: humedades por capilaridad con antigüedad mínima de 3-4 años.' },
+      { id:'P3', label:'Fotografías del interior', desc:'Tomadas por los compradores en diciembre 2022. Muestran graves afectaciones.' },
+      { id:'P4', label:'Presupuesto de reparación', desc:'Empresa de rehabilitación: 18.400 € para saneamiento completo.' },
+      { id:'P5', label:'Declaración de la comunidad', desc:'El presidente de la comunidad afirma que el problema era "visible desde hace años".' },
+    ],
+    testigos: [
+      { nombre:'D. Arturo Pérez', rol:'Arquitecto técnico perito', info:'Ratificará el informe. Puede ser interrogado sobre la visibilidad de los vicios.' },
+      { nombre:'D. Manuel García', rol:'Presidente comunidad vecinos', info:'Afirma conocer el problema. Clave para demostrar el conocimiento previo del vendedor.' },
+      { nombre:'Dña. Rosa Martínez', rol:'Vecina del mismo rellano', info:'Dice haber comentado las humedades con el vendedor hace 2 años.' },
+    ],
+    jurisprudencia: [
+      { ref:'STS 12 junio 2019', texto:'El vendedor responde por vicios ocultos aunque los desconociese, salvo pacto en contrario, conforme a los arts. 1484 y ss. CC.' },
+      { ref:'STS 29 noviembre 2016', texto:'El plazo de seis meses para el ejercicio de la acción de saneamiento comienza desde el descubrimiento real del vicio, no desde la entrega.' },
+      { ref:'STS 5 marzo 2012', texto:'La cláusula de buen estado en escritura no excluye la garantía por vicios ocultos que el comprador no pudo apreciar en una inspección razonable.' },
+      { ref:'Arts. 1484-1490 Código Civil', texto:'Regulan el saneamiento por vicios ocultos: concepto, plazos y acciones (redhibitoria y quanti minoris).' },
+    ],
+    doctrina: 'Díez-Picazo sostiene que los vicios ocultos deben ser anteriores a la venta, desconocidos por el comprador y suficientemente graves. La acción redhibitoria y la quanti minoris son alternativas a elección del comprador (art. 1486 CC). La doctrina más moderna aboga por la extensión del plazo de prescripción.',
+  },
+  {
+    id: 'caso3',
+    numero: 'Expediente Civil 589/2023',
+    titulo: 'Accidente de tráfico: responsabilidad civil y cuantificación del daño',
+    dificultad: 'Medio',
+    rama: 'Responsabilidad Civil',
+    duracion: '~35 min',
+    desc: 'Colisión en intersección entre dos vehículos. La víctima sufre latigazo cervical con baja laboral de 6 meses. La aseguradora del causante ofrece indemnización inferior al baremo aplicable. Se reclama diferencia de 45.000 €.',
+    partes: {
+      demandante: 'D. Javier Soto Blanco (víctima)',
+      demandado: 'Aseguradora SegurVida S.A. y D. Francisco Pons (conductor)',
+    },
+    rolDefensa: 'Abogado/a de SegurVida S.A. (aseguradora demandada)',
+    rolAcusacion: 'Abogado/a de D. Javier Soto Blanco (víctima demandante)',
+    hechos: `
+- El 7 de mayo de 2022, D. Francisco Pons invade stop en intersección.
+- Colisiona lateralmente con el vehículo de D. Javier Soto.
+- El atestado policial imputa el accidente exclusivamente a D. Pons.
+- D. Javier Soto presenta esguince cervical grado II. Baja laboral 6 meses.
+- La aseguradora ofrece 18.000 € de indemnización.
+- El baremo LRCSCVM 2022 aplicado correctamente asciende a 63.000 €.
+- D. Javier trabaja como músico profesional (secuelas relevantes en miembro superior).`,
+    pruebas: [
+      { id:'P1', label:'Atestado policial', desc:'Imputa exclusivamente la colisión a D. Francisco Pons por no respetar señal de stop.' },
+      { id:'P2', label:'Informe médico forense', desc:'Esguince cervical grado II. Días impeditivos: 12. Días no impeditivos: 168. Secuela: limitación movilidad 3 puntos.' },
+      { id:'P3', label:'Informe médico particular', desc:'Dr. Ramírez: daño más grave del estimado por forense. 7 puntos de secuela.' },
+      { id:'P4', label:'Oferta motivada aseguradora', desc:'18.000 € con cálculo erróneo del baremo (excluye lucro cesante y perjuicio estético).' },
+      { id:'P5', label:'Contrato y nóminas de músico', desc:'Acredita profesión de pianista profesional con ingresos de 3.200 €/mes.' },
+    ],
+    testigos: [
+      { nombre:'D. Alberto García', rol:'Agente de policía local', info:'Levantó el atestado. Puede ratificar la dinámica del accidente.' },
+      { nombre:'Dr. Emilio Ramírez', rol:'Médico rehabilitador particular', info:'Discrepa del forense en la cuantificación de secuelas.' },
+      { nombre:'Dña. Pilar Soto', rol:'Esposa de la víctima', info:'Testigo del deterioro funcional y su impacto en la vida diaria del pianista.' },
+    ],
+    jurisprudencia: [
+      { ref:'STS 24 octubre 2018', texto:'El baremo de la Ley 35/2015 es de aplicación obligatoria en los accidentes de tráfico, siendo nula cualquier indemnización inferior al mínimo baremo.' },
+      { ref:'STS 17 abril 2015', texto:'El lucro cesante en profesiones liberales debe acreditarse documentalmente pero no puede ser ignorado por la aseguradora en su oferta motivada.' },
+      { ref:'STS 3 noviembre 2020', texto:'La oferta motivada insuficiente genera mora de la aseguradora desde el momento del accidente con recargo del 8% y 20% según plazos.' },
+      { ref:'Ley 35/2015, Sistema Baremo', texto:'Reforma del sistema de valoración de daños en accidentes de circulación. Distingue daño emergente, lucro cesante y daño moral.' },
+    ],
+    doctrina: 'Pantaleón Prieto y Yzquierdo Tolsada coinciden en que el baremo es un mínimo indisponible. La doctrina del daño moral autónomo ha ganado peso desde la Ley 35/2015. La mora de la aseguradora es objeto de abundante conflicto doctrinal en torno al concepto de "oferta motivada suficiente".',
+  },
+  {
+    id: 'caso4',
+    numero: 'Expediente Civil 714/2024',
+    titulo: 'Reclamación de herencia: preterición e impugnación de testamento',
+    dificultad: 'Difícil',
+    rama: 'Derecho de Sucesiones',
+    duracion: '~45 min',
+    desc: 'Fallecimiento de padre con dos hijos. El testamento otorgado excluye totalmente al hijo menor, alegando donaciones previas. El hijo menor impugna por preterición no intencional y reclama su legítima. En juego: patrimonio de 380.000 €.',
+    partes: {
+      demandante: 'D. Tomás Riera Molina (hijo preterido)',
+      demandado: 'Dña. Elena Riera Molina (heredera universal)',
+    },
+    rolDefensa: 'Abogado/a de Dña. Elena Riera (heredera universal demandada)',
+    rolAcusacion: 'Abogado/a de D. Tomás Riera (hijo preterido demandante)',
+    hechos: `
+- El causante, D. Antonio Riera, fallece en octubre de 2023 a los 79 años.
+- Testamento de 2018 instituye heredera universal a su hija Elena.
+- El hijo Tomás no aparece mencionado en el testamento.
+- D. Antonio donó a Tomás 30.000 € en 2015 para compra de vivienda.
+- La legítima de Tomás asciende a 1/3 del caudal hereditario (art. 808 CC): 95.000 €.
+- El testador no hizo mención alguna a Tomás ni justificó su exclusión.
+- Elena sostiene que la donación fue en concepto de anticipo de legítima.`,
+    pruebas: [
+      { id:'P1', label:'Testamento notarial de 2018', desc:'Instituye heredera universal a Elena. No menciona a Tomás ni a la donación.' },
+      { id:'P2', label:'Escritura de donación 2015', desc:'30.000 € donados a Tomás. No contiene cláusula de colación o anticipo de legítima.' },
+      { id:'P3', label:'Inventario de bienes del causante', desc:'Valoración pericial del caudal relicto: 285.000 € (inmuebles y activos financieros).' },
+      { id:'P4', label:'Carta del padre a Tomás (2019)', desc:'Carta privada donde D. Antonio habla de la donación como "lo que te corresponde en vida".' },
+      { id:'P5', label:'Informe psiquiátrico forense', desc:'D. Antonio tenía plenas facultades en 2018 pero con deterioro cognitivo leve desde 2020.' },
+    ],
+    testigos: [
+      { nombre:'D. Marcos Vidal', rol:'Notario autorizante del testamento', info:'Puede ser citado para aclarar si el testador mencionó la situación de sus hijos.' },
+      { nombre:'D. Javier Leal', rol:'Asesor financiero del causante', info:'Conoce la estructura patrimonial y puede opinar sobre la voluntad del testador.' },
+      { nombre:'Dña. Concepción Molina', rol:'Madre de ambos hijos', info:'Conoce la dinámica familiar y la relación del padre con cada hijo.' },
+    ],
+    jurisprudencia: [
+      { ref:'STS 18 julio 2012', texto:'La preterición no intencional del legitimario produce anulación parcial del testamento en cuanto perjudique la legítima, no la nulidad total.' },
+      { ref:'STS 29 enero 2018', texto:'Para imputar una donación a la legítima como anticipo, es necesario que el donante lo haya indicado expresamente en el acto dispositivo.' },
+      { ref:'STS 3 septiembre 2014', texto:'La intencionalidad en la preterición se presume cuando el testador conocía la existencia del legitimario, salvo error o ignorancia acreditados.' },
+      { ref:'Arts. 814-815 y 808 Código Civil', texto:'Regulan la preterición, la legítima estricta (un tercio) y las acciones del legitimario preterido.' },
+    ],
+    doctrina: 'Lacruz Berdejo distingue entre preterición intencional (que solo da derecho a complemento de legítima) y no intencional (que anula la institución de heredero). La doctrina discute si la carta privada puede interpretarse como manifestación de voluntad equivalente a la cláusula de colación. O\'Callaghan defiende la interpretación restrictiva de la imputación de donaciones.',
+  },
+];
+
+// ════════════════════════════════════════════
+// ESTADO
+// ════════════════════════════════════════════
+let estado = {
+  alumno: '',
+  casoActual: null,
+  rolAlumno: null,
+  faseActual: 0,
+  historialChat: [],
+  puntuaciones: [0,0,0,0,0], // por fase
+  transcripcion: [], // para informe
+  juicioIniciado: false,
+  esperandoIA: false,
+};
+
+const FASES = ['Alegación inicial','Fase de pruebas','Interrogatorio de testigos','Conclusiones','Veredicto'];
+
+// ════════════════════════════════════════════
+// LOGIN
+// ════════════════════════════════════════════
+function mostrarLoginProfesor() {
+  document.getElementById('login-alumno-form').classList.add('hidden');
+  document.getElementById('login-profesor-form').classList.remove('hidden');
+}
+function mostrarLoginAlumno() {
+  document.getElementById('login-profesor-form').classList.add('hidden');
+  document.getElementById('login-alumno-form').classList.remove('hidden');
+}
+
+function loginAlumno() {
+  const nombre = document.getElementById('nombre-alumno').value.trim();
+  const clave = document.getElementById('clave-alumno').value;
+  if (!nombre) { mostrarError('error-alumno','Introduzca su nombre completo.'); return; }
+  if (clave !== CLAVE_ALUMNO) { mostrarError('error-alumno','Clave incorrecta.'); return; }
+  estado.alumno = nombre;
+  mostrarPantalla('casos');
+  renderizarCasos();
+}
+
+function loginProfesor() {
+  const clave = document.getElementById('clave-profesor').value;
+  if (clave !== CLAVE_PROFESOR) { mostrarError('error-profesor','Clave incorrecta.'); return; }
+  mostrarPantalla('informe');
+  generarInforme();
+}
+
+function mostrarError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(()=> el.style.display='none', 3000);
+}
+
+function logout() {
+  estado = { alumno:'', casoActual:null, rolAlumno:null, faseActual:0, historialChat:[], puntuaciones:[0,0,0,0,0], transcripcion:[], juicioIniciado:false, esperandoIA:false };
+  document.getElementById('nombre-alumno').value = '';
+  document.getElementById('clave-alumno').value = '';
+  document.getElementById('clave-profesor').value = '';
+  mostrarLoginAlumno();
+  mostrarPantalla('login');
+}
+
+// ════════════════════════════════════════════
+// NAVEGACIÓN
+// ════════════════════════════════════════════
+function mostrarPantalla(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+}
+
+// ════════════════════════════════════════════
+// CASOS
+// ════════════════════════════════════════════
+function renderizarCasos() {
+  document.getElementById('label-alumno-casos').textContent = 'Alumno/a: ' + estado.alumno;
+  const grid = document.getElementById('casos-grid');
+  grid.innerHTML = CASOS.map(c => `
+    <div class="caso-card" onclick="abrirModalRol('${c.id}')">
+      <div>
+        <span class="caso-badge badge-${c.dificultad.toLowerCase()}">${c.dificultad}</span>
+      </div>
+      <div class="caso-numero">${c.numero}</div>
+      <div class="caso-titulo">${c.titulo}</div>
+      <div class="caso-desc">${c.desc}</div>
+      <div class="caso-meta">
+        <span>⚖️ ${c.rama}</span>
+        <span>⏱ ${c.duracion}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════════════
+// MODAL ROL
+// ════════════════════════════════════════════
+function abrirModalRol(casoId) {
+  const caso = CASOS.find(c => c.id === casoId);
+  estado.casoActual = caso;
+  estado.rolAlumno = null;
+  document.getElementById('modal-caso-titulo').textContent = caso.titulo;
+  document.getElementById('modal-caso-desc').innerHTML = `
+    <strong>${caso.numero}</strong><br>
+    <strong>Demandante:</strong> ${caso.partes.demandante}<br>
+    <strong>Demandado:</strong> ${caso.partes.demandado}<br><br>
+    ${caso.desc}
+  `;
+  document.getElementById('rol-desc-defensa').textContent = caso.rolDefensa;
+  document.getElementById('rol-desc-acusacion').textContent = caso.rolAcusacion;
+  document.getElementById('btn-rol-defensa').classList.remove('selected');
+  document.getElementById('btn-rol-acusacion').classList.remove('selected');
+  document.getElementById('btn-iniciar-juicio').disabled = true;
+  document.getElementById('modal-rol').classList.remove('hidden');
+}
+
+function seleccionarRol(rol) {
+  estado.rolAlumno = rol;
+  document.getElementById('btn-rol-defensa').classList.toggle('selected', rol === 'defensa');
+  document.getElementById('btn-rol-acusacion').classList.toggle('selected', rol === 'acusacion');
+  document.getElementById('btn-iniciar-juicio').disabled = false;
+}
+
+function cerrarModal() {
+  document.getElementById('modal-rol').classList.add('hidden');
+}
+
+function confirmarSalir() {
+  if (confirm('¿Desea abandonar el juicio actual? Se perderá el progreso.')) {
+    cerrarJuicio();
+  }
+}
+
+function cerrarJuicio() {
+  estado.juicioIniciado = false;
+  document.getElementById('modal-rol').classList.add('hidden');
+  mostrarPantalla('casos');
+}
+
+// ════════════════════════════════════════════
+// INICIAR JUICIO
+// ════════════════════════════════════════════
+async function iniciarJuicio() {
+  cerrarModal();
+  const caso = estado.casoActual;
+  const rol = estado.rolAlumno;
+
+  estado.historialChat = [];
+  estado.puntuaciones = [0,0,0,0,0];
+  estado.faseActual = 0;
+  estado.transcripcion = [];
+  estado.juicioIniciado = true;
+
+  document.getElementById('label-alumno-juicio').textContent = estado.alumno + ' · ' + (rol === 'defensa' ? '🛡️ Defensa' : '⚔️ Acusación');
+  document.getElementById('juicio-titulo-bar').textContent = caso.titulo;
+
+  renderizarExpediente();
+  renderizarFases();
+  document.getElementById('chat-area').innerHTML = '';
+  document.getElementById('score-display').textContent = 'Puntuación: 0 / 40';
+  document.getElementById('btn-siguiente-fase').style.display = 'none';
+  document.getElementById('input-txt').value = '';
+  document.getElementById('btn-enviar').disabled = false;
+
+  mostrarPantalla('juicio');
+
+  // Mensaje inicial del Juez
+  agregarIndicadorTyping();
+  const aperturaPrompt = construirSystemPrompt() + '\n\nComienza el juicio. Preséntate como juez, lee el asunto brevemente y da la palabra a las partes para las alegaciones iniciales. Sé solemne y breve.';
+
+  const respuestaJuez = await llamarAPI([{ role:'user', content: aperturaPrompt }], true);
+  quitarIndicadorTyping();
+  agregarMensaje('juez', respuestaJuez);
+  estado.historialChat.push({ role:'assistant', content: respuestaJuez });
+  agregarTranscripcion('JUEZ', respuestaJuez);
+
+  agregarMensajeSistema('Fase 1 de 5: Alegación inicial — Redacte su alegación de apertura');
+}
+
+// ════════════════════════════════════════════
+// EXPEDIENTE LATERAL
+// ════════════════════════════════════════════
+function renderizarExpediente() {
+  const caso = estado.casoActual;
+  const panel = document.getElementById('expediente-panel');
+  panel.innerHTML = `
+    <div class="exp-section">
+      <div class="exp-title">📁 Expediente</div>
+      <div class="exp-body">
+        <strong>${caso.numero}</strong><br>
+        <strong>Demandante:</strong> ${caso.partes.demandante}<br>
+        <strong>Demandado:</strong> ${caso.partes.demandado}
+      </div>
+    </div>
+
+    <div class="exp-section">
+      <div class="exp-title">📋 Hechos probados</div>
+      <div class="exp-body">${caso.hechos.trim().replace(/\n/g,'<br>')}</div>
+    </div>
+
+    <div class="exp-section">
+      <div class="exp-title">🗂 Pruebas documentales</div>
+      ${caso.pruebas.map(p => `
+        <div class="prueba-item" onclick="verPrueba('${p.id}')">
+          <div class="prueba-label">${p.id}: ${p.label}</div>
+          <div style="font-size:0.72rem; margin-top:2px;">${p.desc}</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="exp-section">
+      <div class="exp-title">👥 Testigos disponibles</div>
+      <div class="exp-body">
+        ${caso.testigos.map(t => `<strong>${t.nombre}</strong> — ${t.rol}<br><span style="font-size:0.75rem; font-style:italic;">${t.info}</span><br><br>`).join('')}
+      </div>
+    </div>
+
+    <div class="exp-section">
+      <div class="exp-title">📚 Jurisprudencia aplicable</div>
+      ${caso.jurisprudencia.map(j => `
+        <div class="jurisprudencia-item">
+          <div class="juris-ref">${j.ref}</div>
+          ${j.texto}
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="exp-section">
+      <div class="exp-title">📖 Doctrina</div>
+      <div class="exp-body" style="font-style:italic;">${caso.doctrina}</div>
+    </div>
+  `;
+}
+
+function verPrueba(id) {
+  const p = estado.casoActual.pruebas.find(x => x.id === id);
+  if (p) alert(`${p.id}: ${p.label}\n\n${p.desc}`);
+}
+
+// ════════════════════════════════════════════
+// FASES
+// ════════════════════════════════════════════
+function renderizarFases() {
+  const steps = document.querySelectorAll('.fase-step');
+  steps.forEach((s, i) => {
+    s.classList.remove('active','done');
+    if (i < estado.faseActual) s.classList.add('done');
+    else if (i === estado.faseActual) s.classList.add('active');
+  });
+}
+
+async function siguienteFase() {
+  if (estado.faseActual >= 4) return;
+  estado.faseActual++;
+  renderizarFases();
+  document.getElementById('btn-siguiente-fase').style.display = 'none';
+  document.getElementById('btn-enviar').disabled = false;
+  document.getElementById('input-txt').disabled = false;
+
+  const instrucciones = [
+    '',
+    'Ahora comienza la FASE DE PRUEBAS. Indica al alumno que puede presentar las pruebas del expediente. Explica brevemente cómo funciona esta fase.',
+    'Ahora comienza el INTERROGATORIO DE TESTIGOS. Indica los testigos disponibles y pide al alumno que formule sus preguntas.',
+    'Comienza la fase de CONCLUSIONES FINALES. Pide al alumno su alegato final.',
+    '',
+  ];
+
+  if (instrucciones[estado.faseActual]) {
+    agregarIndicadorTyping();
+    const msgFase = `[CAMBIO DE FASE - ${FASES[estado.faseActual]}] ${instrucciones[estado.faseActual]}`;
+    estado.historialChat.push({ role:'user', content: msgFase });
+    const resp = await llamarAPI(estado.historialChat, false);
+    quitarIndicadorTyping();
+    agregarMensaje('juez', resp);
+    estado.historialChat.push({ role:'assistant', content: resp });
+    agregarTranscripcion('JUEZ', resp);
+    agregarMensajeSistema(`Fase ${estado.faseActual + 1} de 5: ${FASES[estado.faseActual]}`);
+  }
+}
+
+// ════════════════════════════════════════════
+// CHAT
+// ════════════════════════════════════════════
+function teclaInput(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    enviarMensaje();
+  }
+}
+
+async function enviarMensaje() {
+  const txt = document.getElementById('input-txt').value.trim();
+  if (!txt || estado.esperandoIA) return;
+
+  document.getElementById('input-txt').value = '';
+  agregarMensaje('alumno', txt);
+  agregarTranscripcion('ALUMNO', txt);
+
+  estado.historialChat.push({ role:'user', content: txt });
+  estado.esperandoIA = true;
+  document.getElementById('btn-enviar').disabled = true;
+
+  agregarIndicadorTyping();
+  const respuesta = await llamarAPI(estado.historialChat, false);
+  quitarIndicadorTyping();
+
+  // Parsear respuesta (puede incluir evaluación)
+  const partes = parsearRespuesta(respuesta);
+
+  if (partes.juez) {
+    agregarMensaje('juez', partes.juez);
+    agregarTranscripcion('JUEZ', partes.juez);
+    estado.historialChat.push({ role:'assistant', content: partes.juez });
+  }
+  if (partes.contraria) {
+    setTimeout(()=> {
+      agregarMensaje('contraria', partes.contraria);
+      agregarTranscripcion('PARTE CONTRARIA', partes.contraria);
+    }, 500);
+  }
+  if (partes.evaluacion) {
+    setTimeout(()=> {
+      agregarMensajeEvaluacion(partes.evaluacion, partes.puntos);
+      if (partes.puntos) {
+        estado.puntuaciones[estado.faseActual] += partes.puntos;
+        actualizarPuntuacion();
+      }
+    }, 1000);
+  }
+
+  // En fase de veredicto
+  if (estado.faseActual === 4) {
+    document.getElementById('input-txt').disabled = true;
+    document.getElementById('btn-enviar').disabled = true;
+    guardarSesion();
+  } else {
+    document.getElementById('btn-siguiente-fase').style.display = 'block';
+    document.getElementById('btn-enviar').disabled = false;
+  }
+
+  estado.esperandoIA = false;
+}
+
+function parsearRespuesta(texto) {
+  // Buscar bloques especiales
+  const result = { juez:'', contraria:'', evaluacion:'', puntos:0 };
+
+  // Intentar extraer secciones marcadas
+  const regJuez = /\[JUEZ\]([\s\S]*?)(?=\[|$)/i;
+  const regContraria = /\[PARTE CONTRARIA\]([\s\S]*?)(?=\[|$)/i;
+  const regEval = /\[EVALUACIÓN\]([\s\S]*?)(?=\[|$)/i;
+  const regPuntos = /\[PUNTOS:\s*(\d+)\]/i;
+
+  const mJuez = texto.match(regJuez);
+  const mContraria = texto.match(regContraria);
+  const mEval = texto.match(regEval);
+  const mPuntos = texto.match(regPuntos);
+
+  if (mJuez) result.juez = mJuez[1].trim();
+  if (mContraria) result.contraria = mContraria[1].trim();
+  if (mEval) result.evaluacion = mEval[1].trim();
+  if (mPuntos) result.puntos = parseInt(mPuntos[1]);
+
+  // Si no hay etiquetas, el texto completo es del juez
+  if (!result.juez && !result.contraria && !result.evaluacion) {
+    result.juez = texto;
+  }
+
+  return result;
+}
+
+function actualizarPuntuacion() {
+  const total = estado.puntuaciones.reduce((a,b) => a+b, 0);
+  document.getElementById('score-display').textContent = `Puntuación: ${total} / 40`;
+}
+
+// ════════════════════════════════════════════
+// MENSAJES UI
+// ════════════════════════════════════════════
+function agregarMensaje(tipo, texto) {
+  const area = document.getElementById('chat-area');
+  const div = document.createElement('div');
+  div.className = 'msg msg-' + tipo;
+
+  const roles = { juez:'⚖️ S.Sª. El Juez', contraria:'⚔️ Letrado/a de la parte contraria', alumno:'🎓 Su alegación — ' + estado.alumno };
+  div.innerHTML = `<div class="msg-role">${roles[tipo]||'Sistema'}</div>${formatearTexto(texto)}`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function agregarMensajeEvaluacion(texto, puntos) {
+  const area = document.getElementById('chat-area');
+  const div = document.createElement('div');
+  div.className = 'msg msg-evaluacion';
+  div.innerHTML = `
+    <div class="msg-role">📊 Valoración del Juez ${puntos ? `<span class="puntuacion-inline">+${puntos} pts</span>` : ''}</div>
+    ${formatearTexto(texto)}
+  `;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+  agregarTranscripcion('EVALUACIÓN', texto + (puntos ? ` [+${puntos} puntos]` : ''));
+}
+
+function agregarMensajeSistema(texto) {
+  const area = document.getElementById('chat-area');
+  const div = document.createElement('div');
+  div.className = 'msg-sistema';
+  div.textContent = texto;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function agregarIndicadorTyping() {
+  const area = document.getElementById('chat-area');
+  const div = document.createElement('div');
+  div.id = 'typing-indicator';
+  div.className = 'typing-indicator';
+  div.innerHTML = '<span></span><span></span><span></span>';
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function quitarIndicadorTyping() {
+  const el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+
+function formatearTexto(txt) {
+  return txt
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+}
+
+// ════════════════════════════════════════════
+// API CLAUDE
+// ════════════════════════════════════════════
+function construirSystemPrompt() {
+  const caso = estado.casoActual;
+  const rol = estado.rolAlumno;
+  const rolTexto = rol === 'defensa' ? caso.rolDefensa : caso.rolAcusacion;
+  const rolContrario = rol === 'defensa' ? caso.rolAcusacion : caso.rolDefensa;
+
+  return `Eres el sistema de simulación de un juicio civil real español. Actúas simultáneamente como:
+1. EL JUEZ: diriges el juicio, valoras los argumentos, mantienes el orden procesal.
+2. LA PARTE CONTRARIA: representas al otro letrado, con argumentos sólidos y fundados.
+
+CASO: ${caso.titulo}
+EXPEDIENTE: ${caso.numero}
+DEMANDANTE: ${caso.partes.demandante}
+DEMANDADO: ${caso.partes.demandado}
+
+HECHOS DEL CASO:
+${caso.hechos}
+
+JURISPRUDENCIA APLICABLE:
+${caso.jurisprudencia.map(j => `- ${j.ref}: ${j.texto}`).join('\n')}
+
+DOCTRINA: ${caso.doctrina}
+
+ROL DEL ALUMNO: ${rolTexto}
+ROL QUE TÚ INTERPRETAS (parte contraria): ${rolContrario}
+
+FASES DEL JUICIO: 1) Alegaciones iniciales 2) Pruebas 3) Testigos 4) Conclusiones 5) Veredicto
+
+INSTRUCCIONES CRÍTICAS:
+- Usa SIEMPRE etiquetas para separar tus intervenciones:
+  [JUEZ] ... texto del juez ...
+  [PARTE CONTRARIA] ... argumento de la parte contraria ...
+  [EVALUACIÓN] ... evaluación del argumento del alumno ...
+  [PUNTOS: N] donde N es entre 0 y 8 según calidad jurídica
+
+- La evaluación debe analizar: precisión jurídica, uso de jurisprudencia, técnica procesal, persuasión.
+- La parte contraria debe responder con argumentos jurídicos reales, citando jurisprudencia del caso.
+- El juez es solemne, imparcial y usa lenguaje jurídico formal.
+- En el veredicto final: emite sentencia motivada con fundamentos de derecho y jurisprudencia, evalúa el desempeño global del alumno, indica qué argumentos fueron decisivos.
+- Nunca salgas del rol. Nunca rompas el juego.
+- Cita siempre la jurisprudencia específica del expediente cuando sea relevante.
+- El juicio es en ESPAÑOL, con terminología jurídica española correcta.`;
+}
+
+async function llamarAPI(mensajes, esInicio) {
+  try {
+    const sysPrompt = construirSystemPrompt();
+    const msgs = esInicio ? mensajes : mensajes;
+
+    const body = {
+      model: MODEL,
+      max_tokens: 1000,
+      system: sysPrompt,
+      messages: msgs.filter(m => m.role && m.content && !m.content.startsWith('[CAMBIO DE FASE'))
+        .concat(msgs.filter(m => m.content && m.content.startsWith('[CAMBIO DE FASE')))
+    };
+
+    // Limpiar mensajes (no duplicar el system prompt)
+    const cleanMsgs = mensajes.map(m => ({
+      role: m.role || 'user',
+      content: m.content
+    })).filter(m => m.content);
+
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 1000,
+        system: sysPrompt,
+        messages: cleanMsgs,
+      })
+    });
+
+    if (!response.ok) {
+      const err = await response.json();
+      return `[Error de conexión: ${err.error?.message || 'API no disponible'}. Compruebe la conexión y vuelva a intentarlo.]`;
+    }
+
+    const data = await response.json();
+    return data.content?.[0]?.text || '[Sin respuesta]';
+  } catch(e) {
+    return `[Error: ${e.message}]`;
+  }
+}
+
+// ════════════════════════════════════════════
+// TRANSCRIPCIÓN Y SESIÓN
+// ════════════════════════════════════════════
+function agregarTranscripcion(rol, texto) {
+  estado.transcripcion.push({
+    rol,
+    texto,
+    timestamp: new Date().toLocaleTimeString('es-ES'),
+    fase: FASES[estado.faseActual] || 'Veredicto'
+  });
+}
+
+function guardarSesion() {
+  const sesiones = JSON.parse(localStorage.getItem('sesiones_juicio') || '[]');
+  sesiones.push({
+    alumno: estado.alumno,
+    caso: estado.casoActual.titulo,
+    casoNumero: estado.casoActual.numero,
+    rol: estado.rolAlumno,
+    fecha: new Date().toLocaleString('es-ES'),
+    puntuaciones: estado.puntuaciones,
+    totalPuntos: estado.puntuaciones.reduce((a,b)=>a+b,0),
+    transcripcion: estado.transcripcion,
+  });
+  localStorage.setItem('sesiones_juicio', JSON.stringify(sesiones));
+}
+
+// ════════════════════════════════════════════
+// INFORME PROFESOR
+// ════════════════════════════════════════════
+function generarInforme() {
+  const sesiones = JSON.parse(localStorage.getItem('sesiones_juicio') || '[]');
+  const body = document.getElementById('informe-body');
+  const meta = document.getElementById('informe-meta');
+  meta.textContent = `Generado el ${new Date().toLocaleString('es-ES')} · ${sesiones.length} sesión(es) registrada(s)`;
+
+  if (sesiones.length === 0) {
+    body.innerHTML = `<p style="color:var(--ink-light); font-style:italic; text-align:center; padding:2rem;">No hay sesiones registradas aún. Los alumnos deben completar al menos un caso.</p>`;
+    return;
+  }
+
+  body.innerHTML = sesiones.map((s, idx) => {
+    const total = s.puntuaciones.reduce((a,b)=>a+b,0);
+    const nota = Math.round((total/40)*10 * 10)/10;
+    const calificacion = nota >= 9 ? 'Sobresaliente' : nota >= 7 ? 'Notable' : nota >= 5 ? 'Aprobado' : 'Suspenso';
+    const colorNota = nota >= 7 ? 'var(--green-law)' : nota >= 5 ? '#7A5A00' : 'var(--red-law)';
+
+    return `
+      <div class="informe-section" style="border:1.5px solid var(--border); border-radius:4px; padding:1.5rem; margin-bottom:2rem;">
+        <div class="informe-section-title">Sesión ${idx+1} — ${s.fecha}</div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.5rem;">
+          <div>
+            <div style="font-size:0.75rem; color:var(--ink-light); text-transform:uppercase; letter-spacing:0.08em; font-weight:600;">Alumno/a</div>
+            <div style="font-family:'Playfair Display',serif; font-size:1.1rem; font-weight:700;">${s.alumno}</div>
+          </div>
+          <div>
+            <div style="font-size:0.75rem; color:var(--ink-light); text-transform:uppercase; letter-spacing:0.08em; font-weight:600;">Rol ejercido</div>
+            <div style="font-weight:600;">${s.rol === 'defensa' ? '🛡️ Defensa' : '⚔️ Acusación'}</div>
+          </div>
+          <div style="grid-column:1/-1;">
+            <div style="font-size:0.75rem; color:var(--ink-light); text-transform:uppercase; letter-spacing:0.08em; font-weight:600;">Caso</div>
+            <div style="font-weight:600;">${s.casoNumero}: ${s.caso}</div>
+          </div>
+        </div>
+
+        <div class="score-grid">
+          ${FASES.map((f,i) => `
+            <div class="score-card">
+              <div class="label">${f}</div>
+              <div class="value">${s.puntuaciones[i]||0}<span class="max">/8</span></div>
+            </div>
+          `).join('')}
+          <div class="score-card" style="background:var(--ink); border-color:var(--gold);">
+            <div class="label" style="color:var(--gold-light);">Total</div>
+            <div class="value" style="color:var(--gold);">${total}<span class="max" style="color:var(--gold-light);">/40</span></div>
+          </div>
+        </div>
+
+        <div style="text-align:center; padding:1rem; background:var(--parchment); border-radius:3px; margin:1rem 0;">
+          <span style="font-size:0.75rem; color:var(--ink-light); text-transform:uppercase; letter-spacing:0.1em;">Nota estimada</span>
+          <div style="font-family:'Playfair Display',serif; font-size:2.5rem; font-weight:700; color:${colorNota};">${nota}</div>
+          <div style="font-weight:600; color:${colorNota};">${calificacion}</div>
+        </div>
+
+        <div class="informe-section-title" style="margin-top:1.5rem;">Transcripción del juicio</div>
+        <div style="max-height:400px; overflow-y:auto; border:1px solid var(--border); border-radius:3px; padding:0.8rem;">
+          ${s.transcripcion.map(t => `
+            <div class="transcript-item">
+              <span class="role-tag tag-${t.rol.toLowerCase().replace(' ','').includes('juez')?'juez':t.rol.toLowerCase().includes('alumno')?'alumno':t.rol.toLowerCase().includes('eval')?'eval':'contraria'}">[${t.rol}]</span>
+              <span style="font-size:0.7rem; color:var(--ink-light);">${t.timestamp} · ${t.fase}</span><br>
+              ${t.texto.substring(0, 300)}${t.texto.length > 300 ? '...' : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+</script>
+</body>
+</html>
